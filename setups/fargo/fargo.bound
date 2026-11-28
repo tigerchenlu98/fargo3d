@@ -2,7 +2,7 @@
 #----------------------------------------------
 
 Density:
-	Ymin: SYMMETRIC
+	Ymin: VISCOUSDENS
 	Ymax: SYMMETRIC
 
 Vx:
@@ -10,5 +10,5 @@ Vx:
 	Ymax: KEPLERIAN2DVAZIM
 
 Vy:
-	Ymin: OPENINNER
+	Ymin: VISCOUSINFLOW
 	Ymax: SYMMETRIC

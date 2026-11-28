@@ -100,3 +100,12 @@ KEPLERIAN3DSPHVAZIMCOL:
 #### Allow outflow only at inner mesh edge
 OPENINNER:
 	Staggered: |(a>0.0 ? 0.0: a)|(a>0.0 ? 0.0: a)|a|
+
+#### Inner edge as a steady viscous accretion flow (nu*Sigma constant across
+#### the edge; for a flat aspect ratio nu = alpha h^2 sqrt(G M r) ∝ r^1/2)
+VISCOUSDENS:
+	Centered: |surfdens*sqrt(Ymed(jact)/Ymed(jgh))|surfdens|
+
+#### Radial velocity = steady viscous inflow speed, v_r = -3 nu/(2r) = -1.5 alpha h^2 sqrt(G M/r)
+VISCOUSINFLOW:
+	Staggered: |-1.5*'alpha'*'aspectratio'*'aspectratio'*sqrt('g'*'mstar'/ymin(jgh))|-1.5*'alpha'*'aspectratio'*'aspectratio'*sqrt('g'*'mstar'/ymin(nghy))|vrad|

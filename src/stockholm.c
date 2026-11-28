@@ -71,6 +71,8 @@ void StockholmBoundary_cpu(real dt) {
   real r0 = R0;
   real ds = TAUDAMP;
   int periodic_z = PERIODICZ;
+  real alpha = ALPHA;
+  real h0    = ASPECTRATIO;
 //<\EXTERNAL>
 
 //<INTERNAL>
@@ -104,6 +106,8 @@ void StockholmBoundary_cpu(real dt) {
   real ramp;
   real tau;
   real taud;
+  real rampy_in;
+  real vy_visc;
 //<\INTERNAL>
 
 //<CONSTANT>
@@ -127,16 +131,19 @@ void StockholmBoundary_cpu(real dt) {
 #endif
 //<#>
 	rampy = 0.0;
+	rampy_in = 0.0;
 	rampz = 0.0;
 	rampzz = 0.0;
 #ifdef Y
 	if(ymed(j) > Y_sup) {
 	  rampy   = (ymed(j)-Y_sup)/(y_max-Y_sup);
 	}
+	/* Inner zone gets its own ramp: only v_r is damped there (see below) */
 	if(ymed(j) < Y_inf) {
-	  rampy   = (Y_inf-ymed(j))/(Y_inf-y_min);
+	  rampy_in = (Y_inf-ymed(j))/(Y_inf-y_min);
 	}
 	rampy *= rampy;		/* Parabolic ramp as in De Val Borro et al (2006) */
+	rampy_in *= rampy_in;
 #endif
 #ifdef Z
 	if(zmed(k) > Z_sup) {
@@ -177,6 +184,16 @@ void StockholmBoundary_cpu(real dt) {
 	  vy[l] = (vy[l]*taud+vy0[l2D]*dt)/(dt+taud);
 #endif
 	}
+#ifdef Y
+	/* Inner zone: no damping of density or v_phi. Damp only v_r, toward
+	   the steady viscous inflow speed -3nu/(2r) = -1.5 alpha h^2 sqrt(GM/r)
+	   (flat aspect ratio), evaluated at the staggered v_r position ymin(j). */
+	if(rampy_in>0.0) {
+	  taud = tau/rampy_in;
+	  vy_visc = -1.5*alpha*h0*h0*sqrt(G*MSTAR/ymin(j));
+	  vy[l] = (vy[l]*taud+vy_visc*dt)/(dt+taud);
+	}
+#endif
 #ifdef Z
 	if(rampi>0.0) {
 	  taud = tau/rampi;
