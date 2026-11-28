@@ -317,7 +317,7 @@ MAINOBJ  = LowTasks.o psys.o main.o param.o var.o usage.o   	    \
 	   substep2_a.o substep2_b.o condinit.o     		    \
 	   output.o output2d.o output_vtk.o 			    \
 	   output_vtk_merging.o			                    \
-	   algogas.o planets.o runge_kutta.o	        	    \
+	   algogas.o planets.o runge_kutta.o integrator_ias15.o	    \
 	   stockholm.o mhd.o potential.o	           	    \
 	   timeinfo.o allocate.o              		      	    \
 	   defout.o fresh.o  light_global_dev.o          	    \
@@ -443,6 +443,16 @@ MAINOBJ += ${CPU_OBJECTS}
 GPUOBJ += ${GPU_OBJ} ${GPU_OBJBLOCKS}
 
 -include ${SETUPSDIR}/${SETUP}/${SETUP}.objects
+
+# REBOUND library, needed for 'NbodyIntegrator IAS15' (see integrator_ias15.c).
+# It is used if REBOUND_DIR (environment or command line) is set to a
+# REBOUND source tree in which librebound.so has been built. Run
+# 'make clean' after setting or unsetting REBOUND_DIR.
+ifdef REBOUND_DIR
+	FARGO_OPT += -DREBOUND
+	INCLUDE   += -I${REBOUND_DIR}/src
+	LIBS      += -L${REBOUND_DIR}/src -lrebound -Wl,-rpath,${REBOUND_DIR}/src
+endif
 
 ifeq (-DVISCOUSDRIFT,${findstring -DVISCOUSDRIFT,${FARGO_OPT}})
 	LIBS += -lgsl -lgslcblas
@@ -573,6 +583,13 @@ ${EXENAME} : ${SCRIPTSDIR}/bound_proto.code ${OBJECTS}
 	@echo "All objects are OK. Linking stage"
 # You may remove the '@' sign in the instructions below if you need a verbose output
 	@${LINKER} ${OBJECTS} -o ${EXENAME} ${LIBS}
+ifdef REBOUND_DIR
+ifeq ($(shell uname -s),Darwin)
+# On macOS librebound.so has the install name 'librebound.so', which is only
+# found from the current directory: point the executable to its full path.
+	@install_name_tool -change librebound.so ${REBOUND_DIR}/src/librebound.so ${EXENAME}
+endif
+endif
 	@/bin/cp -f ${SRCDIR}/*.h $(ARCHDIR)
 	@/bin/cp -f ${BINDIR}/*.h $(ARCHDIR)
 	@cd $(ARCHDIR)/..;/bin/rm -f temparch; tar jcf temparch $(SHORTARCH) 2> /dev/null

@@ -77,6 +77,10 @@ PlotLine                   field[:,:,0]
 OrbitalRadius              0.0
 ReleaseDate                0.0
 ReleaseRadius              0.0
+NbodyIntegrator            RK5
+IAS15Epsilon               1.0e-9
+IAS15MinDt                 0.0
+IAS15AdaptiveMode          PRS23
 SemiMajorAxis              0.0
 FuncArchFile               std/func_arch.cfg
 Setup                      undefined

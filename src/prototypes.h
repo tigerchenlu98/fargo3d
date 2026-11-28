@@ -109,6 +109,10 @@ ex void TranslatePlanetRK5 (real*, real, real, real, real, real, real*, int);
 ex void RungeKutta (real*, real, real*, real*, int, boolean*);
 ex void AdvanceSystemRK5(real);
 
+//integrator_ias15.c Prototypes
+ex boolean NbodyIntegratorIsIAS15(void);
+ex void AdvanceSystemIAS15(real);
+
 //algogas.c Prototypes
 ex void FillGhosts (int);
 ex void Sources(real);

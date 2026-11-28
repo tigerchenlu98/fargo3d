@@ -31,12 +31,18 @@ void compute_potential(real dt) {
     FARGO_SAFE(Potential()); // Gravitational potential from star and planet(s)
     FARGO_SAFE(AdvanceSystemFromDisk(dt));
 
-  if (ThereIsACentralBinary)
-    subcycling = 30;		/* Arbitrary number of subcycles which
+  if (NbodyIntegratorIsIAS15()) {
+    /* IAS15 chooses its own adaptive timesteps and lands exactly on
+       t+dt: no subcycling needed. */
+    FARGO_SAFE(AdvanceSystemIAS15(dt));
+  } else {
+    if (ThereIsACentralBinary)
+      subcycling = 30;		/* Arbitrary number of subcycles which
 				   should fit most needs */
-  for (i = 0; i < subcycling; i++)
-    FARGO_SAFE(AdvanceSystemRK5(1.0/((double)(subcycling))*dt));
-  
+    for (i = 0; i < subcycling; i++)
+      FARGO_SAFE(AdvanceSystemRK5(1.0/((double)(subcycling))*dt));
+  }
+
   alreadycalculated = Timestepcount;
   
   if (Corotating) {

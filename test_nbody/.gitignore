@@ -1,0 +1,6 @@
+build/
+run_tests.log
+fargo_runs/
+results/
+figures/
+.DS_Store
