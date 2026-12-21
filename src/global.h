@@ -140,6 +140,15 @@ Field2D *Vxhz;
 Field2D *Vxhzr;
 Field2D *Reduction2D;
 
+// GO26 pilot (setup go26): ring-mean density for the damping, mass
+// added by the density floor, edge radial velocities used by the
+// boundary conditions GO26VRIN/GO26VROUT (min(ring mean v_R, 0) at the
+// first and last active radial faces, see setups/go26/go26.c)
+Field2D *DensMed;
+Field   *FloorAcc;
+real    GO26VRMEANIN = 0.0;
+real    GO26VRMEANOUT = 0.0;
+
 FieldInt2D *Nxhy;
 FieldInt2D *Nxhz;
 FieldInt2D *Nshift;

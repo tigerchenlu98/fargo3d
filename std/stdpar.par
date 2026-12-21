@@ -59,6 +59,7 @@ AmbipolarDiffusionCoeff    0.0
 Resonance                  0.5
 DampingZone                1.15
 TauDamp                    0.3
+DensityFloor               1.0e-11
 KillingBCColatitude       -0.2
 Beta                       0.0
 CFL                        0.44

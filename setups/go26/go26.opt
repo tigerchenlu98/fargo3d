@@ -1,0 +1,54 @@
+# You may enter a description between the BEGIN and END labels.
+# BEGIN
+# GO26 pilot: three live planets in a Greenfield & Owen (2026) disc.
+# 2D polar, locally isothermal, alpha viscosity, flared disc
+# h = 0.02 (R/1 au)^0.25, Sigma ~ 1/R, pre-carved Duffell (2020) gaps.
+# GO26 boundaries (std/boundaries.txt: GO26DENS, GO26VR, GO26VPHI) and
+# damping (src/stockholm.c, GO26 branch). See go26_pilot/README.md.
+# make SETUP=go26
+# END
+#-------------------------------------------------------------------------
+
+FLUIDS := 0
+NFLUIDS = 1
+FARGO_OPT += -DNFLUIDS=${NFLUIDS}
+
+# No monitors: the GO26 diagnostics (go26.c) replace them.
+
+FARGO_OPT += -DX
+FARGO_OPT += -DY
+
+#Equation of State
+FARGO_OPT += -DISOTHERMAL
+
+#Coordinate System.
+FARGO_OPT += -DCYLINDRICAL
+
+#Legacy files for outputs
+FARGO_OPT += -DLEGACY
+
+FARGO_OPT += -DPOTENTIAL
+FARGO_OPT += -DALPHAVISCOSITY
+
+# Density floor (parameter DensityFloor)
+FARGO_OPT += -DFLOOR
+
+# Damping zones, GO26 version: Sigma toward the ring mean, v_R toward
+# the viscous inflow, v_phi undamped
+FARGO_OPT += -DSTOCKHOLM
+FARGO_OPT += -DGO26
+
+# Disc force on the planets without its axisymmetric part
+# (Baruteau & Masset 2008)
+FARGO_OPT += -DBM08
+
+# Indirect term of the disc (acceleration of the star by the gas),
+# applied to the gas and to the planets (star-centred frame)
+FARGO_OPT += -DGASINDIRECTTERM
+
+#Cuda blocks
+ifeq (${GPU}, 1)
+FARGO_OPT += -DBLOCK_X=16
+FARGO_OPT += -DBLOCK_Y=16
+FARGO_OPT += -DBLOCK_Z=1
+endif

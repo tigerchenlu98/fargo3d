@@ -147,6 +147,26 @@ static void fargo_forces (struct reb_simulation* const r) {
   }
 }
 
+#ifdef GO26
+/* Setup go26: running minima of the planet-planet and planet-star
+   distances at every IAS15 step, so that close encounters inside a
+   hydrodynamical timestep are not missed (see setups/go26/go26.c).
+   The absolute time is the time at the start of the hydrodynamical
+   step plus REBOUND's local clock. */
+#define GO26_HB_MAX 16
+static void go26_heartbeat (struct reb_simulation* const r) {
+  real x[GO26_HB_MAX], y[GO26_HB_MAX], z[GO26_HB_MAX];
+  int i, n = (int)r->N;
+  if (n > GO26_HB_MAX) n = GO26_HB_MAX;
+  for (i = 0; i < n; i++) {
+    x[i] = r->particles[i].x;
+    y[i] = r->particles[i].y;
+    z[i] = r->particles[i].z;
+  }
+  Go26EncounterSample (n, x, y, z, PhysicalTime + r->t);
+}
+#endif
+
 /* Creates the REBOUND simulation. The IAS15 parameters come from the
    parameter file (defaults in std/stdpar.par, the same as REBOUND's). */
 static void ias15_init (void) {
@@ -161,6 +181,9 @@ static void ias15_init (void) {
   ias15_sim->additional_forces = fargo_forces;
   ias15_sim->force_is_velocity_dependent = 0;
   ias15_sim->exact_finish_time = 1;
+#ifdef GO26
+  ias15_sim->heartbeat = go26_heartbeat;
+#endif
 
   ias15 = (struct reb_integrator_ias15_state*)ias15_sim->integrator.state;
   ias15->epsilon = IAS15EPSILON;

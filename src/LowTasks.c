@@ -596,6 +596,11 @@ void CreateFields() {
 
   Reduction2D = CreateField2D ("Reduction2D", YZ);
 
+#ifdef GO26
+  DensMed  = CreateField2D ("DensMed", YZ);
+  FloorAcc = CreateField   ("FloorAcc", 0,0,0,0);
+#endif
+
 #if (defined(X) || defined(MHD))
   
   Mpx              = CreateField   ("Moment_Plus_X" , 0, 1,0,0);

@@ -113,6 +113,15 @@ ex void AdvanceSystemRK5(real);
 ex boolean NbodyIntegratorIsIAS15(void);
 ex void AdvanceSystemIAS15(real);
 
+//go26.c Prototypes (setup go26)
+ex void ComputeRhoMed(void);
+ex void Go26EdgeMeans(void);
+ex void Go26Damping(real);
+ex void Go26Init(void);
+ex void Go26Diagnostics(int);
+ex void Go26SampleSystem(void);
+ex void Go26EncounterSample(int, real*, real*, real*, real);
+
 //algogas.c Prototypes
 ex void FillGhosts (int);
 ex void Sources(real);

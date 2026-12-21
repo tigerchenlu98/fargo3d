@@ -109,3 +109,40 @@ VISCOUSDENS:
 #### Radial velocity = steady viscous inflow speed, v_r = -3 nu/(2r) = -1.5 alpha h^2 sqrt(G M/r)
 VISCOUSINFLOW:
 	Staggered: |-1.5*'alpha'*'aspectratio'*'aspectratio'*sqrt('g'*'mstar'/ymin(jgh))|-1.5*'alpha'*'aspectratio'*'aspectratio'*sqrt('g'*'mstar'/ymin(nghy))|vrad|
+
+#### GO26 pilot (Greenfield & Owen 2026, Sec. 2.4), used by setup go26.
+#### Ghost density with the same accretion rate -2 pi R Sigma v_R as the
+#### mirror active cell, for the same v_R (R Sigma continued). Always
+#### positive, also where the face flux is blocked.
+GO26DENS:
+	Centered: |surfdens*ymed(jact)/ymed(jgh)|surfdens|
+
+#### Radial velocity, both edges: symmetric continuation of negative
+#### (toward the star) v_R, antisymmetric continuation of positive v_R.
+#### The boundary face keeps negative v_R and is closed (0) for positive
+#### v_R: outflow only at the inner edge, inflow only at the outer edge.
+GO26VR:
+	Staggered: |(vrad<0.0 ? vrad: -vrad)|(vrad<0.0 ? vrad: 0.0)|vrad|
+
+#### Same rule applied to the azimuthal mean of v_R (parameter
+#### Go26EdgeMean = 1): the boundary face and the ghost faces take the
+#### value min(<v_R>, 0) of the first (inner) or last (outer) active face,
+#### uniform in azimuth. With the cell-by-cell rule, the one-way faces
+#### rectify the non-axisymmetric motions reaching the edges (the star's
+#### reflex motion in the star-centred frame, planetary waves) into a net
+#### mass flux. Go26EdgeMean = 0 gives back the cell-by-cell rule GO26VR.
+GO26VRIN:
+	Staggered: |('go26edgemean'>0 ? 'go26vrmeanin': (vrad<0.0 ? vrad: -vrad))|('go26edgemean'>0 ? 'go26vrmeanin': (vrad<0.0 ? vrad: 0.0))|vrad|
+
+#### Outer edge. Parameter Go26OuterInflow = 1: the boundary and ghost
+#### faces take the steady viscous inflow v_R = -3 nu/(2R) (the damping
+#### target), i.e. gas enters at the steady accretion rate. Otherwise the
+#### GO26 sign rule, on the ring mean (Go26EdgeMean = 1) or cell by cell.
+GO26VROUT:
+	Staggered: |('go26outerinflow'>0 ? -1.5*'alpha'*'aspectratio'*'aspectratio'*pow(ymin(jgh+1)/'r0',2.0*'flaringindex')*sqrt('g'*'mstar'/ymin(jgh+1)):('go26edgemean'>0 ? 'go26vrmeanout': (vrad<0.0 ? vrad: -vrad)))|('go26outerinflow'>0 ? -1.5*'alpha'*'aspectratio'*'aspectratio'*pow(ymin(ny+nghy)/'r0',2.0*'flaringindex')*sqrt('g'*'mstar'/ymin(ny+nghy)): ('go26edgemean'>0 ? 'go26vrmeanout': (vrad<0.0 ? vrad: 0.0)))|vrad|
+
+#### Azimuthal velocity: pressure-supported Keplerian value for the
+#### background disc (Sigma ~ R^-SigmaSlope, h ~ R^FlaringIndex), in the
+#### frame rotating at OmegaFrame.
+GO26VPHI:
+	Centered: |sqrt('g'*'mstar'/ymed(jgh)*(1.0+'aspectratio'*'aspectratio'*pow(ymed(jgh)/'r0',2.0*'flaringindex')*(2.0*'flaringindex'-1.0-'sigmaslope')))-ymed(jgh)*'omegaframe'|vazim|

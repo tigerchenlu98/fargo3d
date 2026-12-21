@@ -1,0 +1,71 @@
+Setup			go26
+
+# GO26 pilot. The run files go26_pilot/runs/PXX/PXX.par are generated
+# from go26_pilot/GO26-pilot.csv by go26_pilot/make_runs.py; this file
+# holds the defaults (values of run P06) and declares the parameters of
+# the setup. Reals must be written with a decimal point.
+
+### Disc: Greenfield & Owen (2026), Sec. 2.1, Sigma = Sigma0 (R/1 au)^-1,
+### h = 0.02 (R/1 au)^0.25, nu = alpha cs H
+
+AspectRatio		0.02		Aspect ratio at R0 = 1 au
+FlaringIndex		0.25		h ~ R^FlaringIndex
+SigmaSlope		1.0		Sigma ~ R^-SigmaSlope
+Sigma0			1.5926111717e-05	Sigma at 1 au (Msun/au^2): Mdisk/(2 pi (150-0.1))
+Alpha			1.0e-3		Shakura-Sunyaev alpha
+DensityFloor		1.1255e-11	1e-4 g/cm^2 in Msun/au^2
+
+### Gap seeds, Duffell (2020) Sec. 4, one per planet at its initial
+### radius, combined with Sigma = max(floor, Sigma_bg min(1, f_1, f_2, f_3))
+
+GapSeed			1		0: smooth disc, 1: pre-carved gaps
+GapDepthCap		1		1: bound each f_i below by Duffell eq. 14, 0.015 exp(-600 q)
+PlanetGravityInit	1		1: initial v_phi includes the planets' axisymmetric gravity
+
+### Edge radial velocity: 1 = GO26 sign rule on the ring-mean v_R
+### (boundaries GO26VRIN/GO26VROUT), 0 = rule applied cell by cell
+
+Go26EdgeMean		1
+Go26OuterInflow		1		1: outer edge v_R = -3 nu/(2R) (steady inflow)
+
+### Damping (GO26 Sec. 2.4): zones out to a period ratio DampingZone
+### from each edge, tau = TauDamp/Omega_K
+
+DampingZone		1.15
+TauDamp			0.3
+
+### Planets
+
+PlanetConfig		setups/go26/go26.cfg
+ThicknessSmoothing	0.6		Softening 0.6 H, with H at the planet's radius
+RocheSmoothing		0.0
+Eccentricity		0.0
+ExcludeHill		no
+IndirectTerm		yes
+MassTaper		0.0
+NbodyIntegrator		IAS15
+
+### Mesh: 1-75 au, logarithmic in R, NY = 1368, NX = 1990
+
+Nx			1990
+Ny			1368
+Xmin			0.0
+Xmax			6.28318530717958647692
+Ymin			1.0
+Ymax			75.0
+Spacing			Log
+Frame			F
+OmegaFrame		0.0
+
+### Output: DT = 2 pi 1e6 / 1360000 (about P6/20), outputs every 2000 DT
+### (about 100 P6), 1 Myr in 1360000 DT
+
+DT			4.619989196455578
+Ninterm			2000
+Ntot			1360000
+OutputDir		@outputs/go26
+
+### GO26 diagnostics (setups/go26/go26.c)
+
+Go26DiagEvery		20		DT between records of go26diag.dat
+Go26ProfileEvery	200		DT between records of go26prof.bin

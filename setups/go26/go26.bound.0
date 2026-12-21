@@ -1,0 +1,14 @@
+#Boundaries configuration file for go26 (GO26 Sec. 2.4, see std/boundaries.txt)
+#---------------------------------------------------------------------------
+
+Density:
+	Ymin: GO26DENS
+	Ymax: GO26DENS
+
+Vx:
+	Ymin: GO26VPHI
+	Ymax: GO26VPHI
+
+Vy:
+	Ymin: GO26VRIN
+	Ymax: GO26VROUT

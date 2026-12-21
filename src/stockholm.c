@@ -13,6 +13,9 @@ void StockholmBoundary_cpu(real dt) {
   INPUT(Density);
   INPUT2D(Density0);
   OUTPUT(Density);
+#ifdef GO26
+  INPUT2D(DensMed);
+#endif
 #ifdef ADIABATIC
   INPUT(Energy);
   INPUT2D(Energy0);
@@ -73,6 +76,10 @@ void StockholmBoundary_cpu(real dt) {
   int periodic_z = PERIODICZ;
   real alpha = ALPHA;
   real h0    = ASPECTRATIO;
+  real flaringindex = FLARINGINDEX;
+#ifdef GO26
+  real* rhom = DensMed->field_cpu;
+#endif
 //<\EXTERNAL>
 
 //<INTERNAL>
@@ -108,6 +115,8 @@ void StockholmBoundary_cpu(real dt) {
   real taud;
   real rampy_in;
   real vy_visc;
+  real rhot;
+  real hloc;
 //<\INTERNAL>
 
 //<CONSTANT>
@@ -130,6 +139,37 @@ void StockholmBoundary_cpu(real dt) {
       for (i=0; i<size_x; i++) {
 #endif
 //<#>
+#ifdef GO26
+	/* GO26 pilot (Greenfield & Owen 2026, Sec. 2.4). Inner zone
+	   y_min..Y_inf and outer zone Y_sup..y_max, quadratic ramp w,
+	   tau = TauDamp/Omega_K. Exact relaxation at fixed target,
+	   X <- X_t + (X - X_t) exp(-w dt/tau), so perturbations decay.
+	   Sigma (cell centres) relaxes toward the current ring mean
+	   (DensMed, computed just before by ComputeRhoMed), which keeps
+	   the ring mean. v_R (faces ymin(j)) relaxes toward the viscous
+	   inflow -3 nu/(2R) = -1.5 alpha h^2 v_K. v_phi is not damped. */
+	rampy = 0.0;
+	if (ymed(j) < Y_inf) rampy = (Y_inf-ymed(j))/(Y_inf-y_min);
+	if (ymed(j) > Y_sup) rampy = (ymed(j)-Y_sup)/(y_max-Y_sup);
+	rampy *= rampy;
+	if (rampy > 0.0) {
+	  tau  = ds*sqrt(ymed(j)*ymed(j)*ymed(j)/G/MSTAR);
+	  rhot = rhom[l2D];
+	  rho[l] = rhot + (rho[l]-rhot)*exp(-rampy*dt/tau);
+	}
+#ifdef Y
+	rampi = 0.0;
+	if (ymin(j) < Y_inf) rampi = (Y_inf-ymin(j))/(Y_inf-y_min);
+	if (ymin(j) > Y_sup) rampi = (ymin(j)-Y_sup)/(y_max-Y_sup);
+	rampi *= rampi;
+	if (rampi > 0.0) {
+	  tau  = ds*sqrt(ymin(j)*ymin(j)*ymin(j)/G/MSTAR);
+	  hloc = h0*pow(ymin(j)/r0, flaringindex);
+	  vy_visc = -1.5*alpha*hloc*hloc*sqrt(G*MSTAR/ymin(j));
+	  vy[l] = vy_visc + (vy[l]-vy_visc)*exp(-rampi*dt/tau);
+	}
+#endif
+#else
 	rampy = 0.0;
 	rampy_in = 0.0;
 	rampz = 0.0;
@@ -200,6 +240,7 @@ void StockholmBoundary_cpu(real dt) {
 	  vz[l] = (vz[l]*taud+vz0[l2D]*dt)/(dt+taud);
 	}
 #endif
+#endif /* GO26 */
 //<\#>
 #ifdef X
       }

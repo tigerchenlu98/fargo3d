@@ -150,7 +150,9 @@ PlanetarySystem *InitPlanetarySystem (char *filename) {
   real summass=0.0;
   real e_bin, a_bin, period_bin;
   int status;
-  
+  int nread;
+  real phase, cph, sph, xr, yr, vxr, vyr;
+
   if (ThereArePlanets == NO) {
     sys = AllocPlanetSystem (1);
     sys->nb = 0;
@@ -170,11 +172,16 @@ PlanetarySystem *InitPlanetarySystem (char *filename) {
     sscanf(s, "%s ", nm);
     if (isalpha(s[0])) {
       s1 = s + strlen(nm);
+      /* Optional sixth column: initial azimuth (mean longitude of a
+	 circular orbit) in radians. Without it, the planet starts on
+	 the x-axis as before. */
+      phase = 0.0;
 #ifdef FLOAT
-      sscanf(s1 + strspn(s1, "\t :=>_"), "%f %f %f %s %s", &dist, &mass, &accret, test1, test2);
+      nread = sscanf(s1 + strspn(s1, "\t :=>_"), "%f %f %f %s %s %f", &dist, &mass, &accret, test1, test2, &phase);
 #else
-      sscanf(s1 + strspn(s1, "\t :=>_"), "%lf %lf %lf %s %s", &dist, &mass, &accret, test1, test2);
+      nread = sscanf(s1 + strspn(s1, "\t :=>_"), "%lf %lf %lf %s %s %lf", &dist, &mass, &accret, test1, test2, &phase);
 #endif
+      if (nread < 6) phase = 0.0;
       if ((SEMIMAJORAXIS > 0.0) && (i == 0)) // SemiMajorAxis can be
 					     // used to overwrite the
 					     // first planet's initial
@@ -202,6 +209,18 @@ PlanetarySystem *InitPlanetarySystem (char *filename) {
       sys->vx[i] = -0.0000000000*sys->vy[i];
       sys->vz[i] = sys->vy[i]*sin(INCLINATION)/	\
 	cos(INCLINATION);
+      if (phase != 0.0) { /* Rotate position and velocity about z */
+	cph = cos(phase);
+	sph = sin(phase);
+	xr  = sys->x[i];
+	yr  = sys->y[i];
+	vxr = sys->vx[i];
+	vyr = sys->vy[i];
+	sys->x[i]  = xr*cph - yr*sph;
+	sys->y[i]  = xr*sph + yr*cph;
+	sys->vx[i] = vxr*cph - vyr*sph;
+	sys->vy[i] = vxr*sph + vyr*cph;
+      }
       sys->acc[i] = accret;
       sys->FeelDisk[i] = feeldis;
       sys->FeelOthers[i] = feelothers;

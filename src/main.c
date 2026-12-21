@@ -310,10 +310,13 @@ if (*SPACING=='N'){
   ExtractFromExecutable (NO, ArchFile, 2);
 #endif
   
+#ifdef GO26
+  MULTIFLUID(Go26EdgeMeans()); // edge v_R for the GO26 boundaries
+#endif
   MULTIFLUID(FillGhosts(PrimitiveVariables()));
 
-  
-#ifdef STOCKHOLM 
+
+#ifdef STOCKHOLM
   FARGO_SAFE(init_stockholm()); //ALREADY IMPLEMENTED MULTIFLUID COMPATIBILITY
 #endif
   
@@ -322,7 +325,11 @@ if (*SPACING=='N'){
 #else
   masterprint ("Standard version with no ghost zones in X\n");
 #endif
-  
+
+#ifdef GO26
+  Go26Init(); // GO26 diagnostics: files, first records on a fresh start
+#endif
+
   for (i = begin_i; i<=NTOT; i++) { // MAIN LOOP
     if (NINTERM * (TimeStep = (i / NINTERM)) == i) {
 
@@ -431,12 +438,20 @@ if (*SPACING=='N'){
       Timestepcount++;
 
 #ifdef STOCKHOLM
+#ifdef GO26
+      MULTIFLUID(Go26Damping(dt)); // ring means, then StockholmBoundary
+#else
       MULTIFLUID(StockholmBoundary(dt));
+#endif
 #endif
 
       //We apply comms and boundaries at the end of the step
       MULTIFLUID(FillGhosts(PrimitiveVariables()));
 
+#ifdef GO26
+      Go26SampleSystem(); // running minima of planet distances
+#else
+      /* GO26: no character per step (~1e8 steps per run) */
       if(CPU_Master) {
 	if (FullArrayComms)
 	  printf("%s", "!");
@@ -450,11 +465,14 @@ if (*SPACING=='N'){
 	fflush(stdout);
 #endif
       }
+#endif
       FullArrayComms = 0;
       ContourComms = 0;
     }
-    
+
+#ifndef GO26
     if(CPU_Master) printf("%s", "\n");
+#endif
     
     if (i % 100 == 0) {
       MULTIFLUID(MonitorGlobal (MONITOR2D      |	\
@@ -469,6 +487,9 @@ if (*SPACING=='N'){
       WritePlanetSystemFile(TimeStep, YES);
       SolveOrbits (Sys);
     }
+#ifdef GO26
+    Go26Diagnostics(i); // records at multiples of Go26DiagEvery, Go26ProfileEvery DT
+#endif
   }
   
   MPI_Finalize();
