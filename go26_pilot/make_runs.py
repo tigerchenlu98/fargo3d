@@ -26,6 +26,12 @@ MSUN_G = 1.98847e33
 AU_CM = 1.495978707e13
 DAMPINGZONE = 1.15          # period ratio, both zones
 NINTERM = 2000              # DT between full outputs (about 100 P6)
+# Runs on the preemptible partition write snapshots FINE_DIV times more often
+# (Ninterm = NINTERM/FINE_DIV), so a preemption loses less work. DT and Ntot
+# are unchanged; output N of such a run is output N/FINE_DIV of the others.
+# restart_prep.py scales its snapshot pruning to match.
+FINE_DIV = 10
+FINE_RUNS = ("P17", "P18", "P19", "P20")
 DT_PER_P6 = 20              # DT is about P6/20
 DIAG_EVERY = 20             # DT between go26diag.dat records (about P6)
 PROFILE_EVERY = 200         # DT between go26prof.bin records (about 10 P6)
@@ -115,7 +121,7 @@ MAXOUTDIR = 64  # WriteOutputs builds "<OutputDir>/outputgas.dat" in char[80] (o
 
 
 def resolve(row, output_root, ntot_override, runs_dir_rel, pginit=1, edgemean=1, outerinflow=1,
-            gapcap=1):
+            gapcap=1, div=1):
     run = row["run_id"]
     # Settings compiled into setup go26: check them
     for key, val in (("bm08", "1"), ("disk_self_gravity", "0"), ("indirect", "1"),
@@ -153,7 +159,8 @@ def resolve(row, output_root, ntot_override, runs_dir_rel, pginit=1, edgemean=1,
     ntot = nout*NINTERM
     dt = t_end/ntot
     ckpt_p6 = as_float(row, "checkpoint_P6")
-    ckpt_out = round(ckpt_p6*p6/(NINTERM*dt))
+    ckpt_out = round(ckpt_p6*p6/(NINTERM*dt))*div
+    ninterm = NINTERM//div
     if ntot_override is not None:
         ntot = ntot_override
 
@@ -175,7 +182,7 @@ def resolve(row, output_root, ntot_override, runs_dir_rel, pginit=1, edgemean=1,
                               dampingzone=DAMPINGZONE, taudamp=as_float(row, "damping_tau_omega"),
                               cfg=cfg_rel, soft=as_float(row, "softening_over_H"),
                               nx=int(row["nx_phi"]), ny=int(row["ny_radial"]), rin=rin, rout=rout,
-                              dt=dt, dt_yr=dt/(2*math.pi), ninterm=NINTERM, ntot=ntot,
+                              dt=dt, dt_yr=dt/(2*math.pi), ninterm=ninterm, ntot=ntot,
                               t_end_yr=t_end_yr, outdir=outdir, diag_every=DIAG_EVERY,
                               profile_every=PROFILE_EVERY, pginit=pginit, edgemean=edgemean,
                               outerinflow=outerinflow, gapcap=gapcap)
@@ -189,10 +196,10 @@ def resolve(row, output_root, ntot_override, runs_dir_rel, pginit=1, edgemean=1,
         sigma0=float(sigma0), alpha=alpha, aspect_ratio_1au=h0, flaring_index=flaring,
         density_floor_code=floor, planet_masses_msun=masses, radii_au=radii,
         phases_rad=[float(p) for p in phases], dt_code=dt, dt_yr=dt/(2*math.pi),
-        p6_code=p6, dt_over_p6=dt/p6, ninterm=NINTERM, ntot=ntot,
-        n_outputs=ntot//NINTERM, final_output=ntot//NINTERM,
-        output_interval_yr=NINTERM*dt/(2*math.pi), checkpoint_output=ckpt_out,
-        checkpoint_time_p6=ckpt_out*NINTERM*dt/p6, t_end_code=ntot*dt,
+        p6_code=p6, dt_over_p6=dt/p6, ninterm=ninterm, ntot=ntot,
+        n_outputs=ntot//ninterm, final_output=ntot//ninterm,
+        output_interval_yr=ninterm*dt/(2*math.pi), checkpoint_output=ckpt_out,
+        checkpoint_time_p6=ckpt_out*ninterm*dt/p6, t_end_code=ntot*dt,
         t_end_yr=ntot*dt/(2*math.pi), diag_every_dt=DIAG_EVERY,
         profile_every_dt=PROFILE_EVERY, setup="go26",
         planet_gravity_init=pginit, edge_mean_rule=edgemean, outer_inflow=outerinflow,
@@ -222,6 +229,8 @@ def main():
     ap.add_argument("--gap-depth-cap", type=int, default=1, choices=(0, 1),
                     help="bound each Duffell gap factor below by Duffell's Eq. 14, "
                          "0.015 exp(-600 q) (1, default), or not (0, the formula as specified)")
+    ap.add_argument("--fine-runs", nargs="*", default=list(FINE_RUNS),
+                    help=f"runs with Ninterm = {NINTERM}/{FINE_DIV} (default: %(default)s)")
     ap.add_argument("--launch-dir", default=None,
                     help="directory fargo3d is started from (default: the repository root); "
                          "PlanetConfig is written relative to it")
@@ -242,7 +251,8 @@ def main():
             continue
         run, par, cfg, info = resolve(row, args.output_root, args.ntot, runs_dir_rel,
                                       args.planet_gravity_init, args.edge_mean, args.outer_inflow,
-                                      args.gap_depth_cap)
+                                      args.gap_depth_cap,
+                                      FINE_DIV if row["run_id"] in args.fine_runs else 1)
         os.makedirs(os.path.join(runs_dir, run), exist_ok=True)
         with open(os.path.join(runs_dir, run, run + ".par"), "w") as f:
             f.write(par)

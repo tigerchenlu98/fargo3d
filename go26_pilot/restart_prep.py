@@ -23,7 +23,8 @@ preemption or a wall-time limit):
 
 Cleanup (KEEP policy): all four fields are kept for outputs 0, the
 checkpoint output (1000 P6, from the manifest or 10), multiples of
-FULL_EVERY, the final output and the two newest valid snapshots; the
+FULL_EVERY (all three counts in outputs of Ninterm = 2000; scaled by
+2000/Ninterm for runs with finer snapshots), the final output and the two newest valid snapshots; the
 density alone for multiples of DENS_EVERY; everything else is deleted.
 The *_2d.dat files of the damping setup are never touched.
 """
@@ -180,14 +181,20 @@ def timeseries(outdir):
     return [p for pat in pats for p in glob.glob(os.path.join(outdir, pat))]
 
 
-def checkpoint_output(par_path):
+def checkpoint_output(par_path, scale=1):
     run = os.path.splitext(os.path.basename(par_path))[0]
     man = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(par_path))), "manifest.json")
     try:
         with open(man) as f:
             return int(json.load(f)[run]["resolved"]["checkpoint_output"])
     except (OSError, KeyError, ValueError):
-        return 10
+        return 10*scale
+
+
+def ninterm_scale(par):
+    """2000/Ninterm: runs with finer snapshots number their outputs that much
+    higher; the pruning intervals (in outputs) scale with it."""
+    return max(1, 2000//int(par["ninterm"]))
 
 
 def main():
@@ -218,16 +225,17 @@ def main():
     if args.cleanup:
         if len(valid) < 3:
             return
-        protect = set(valid[-2:]) | {0, nfinal, checkpoint_output(args.par)}
+        sc = ninterm_scale(par)
+        protect = set(valid[-2:]) | {0, nfinal, checkpoint_output(args.par, sc)}
         removed = 0
         for name in os.listdir(outdir):
             m = SNAP_RE.match(name)
             if not m:
                 continue
             n = int(m.group(2))
-            if n >= valid[-2] or n in protect or n % FULL_EVERY == 0:
+            if n >= valid[-2] or n in protect or n % (FULL_EVERY*sc) == 0:
                 continue
-            if m.group(1) == "gasdens" and n % DENS_EVERY == 0:
+            if m.group(1) == "gasdens" and n % (DENS_EVERY*sc) == 0:
                 continue
             if not args.dry_run:
                 os.remove(os.path.join(outdir, name))

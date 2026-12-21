@@ -47,9 +47,9 @@ Spacing			Log
 Frame			F
 OmegaFrame		0.0
 
-### Output: DT = 0.735294 yr, outputs every 2000 DT, end at 1e+06 yr
+### Output: DT = 0.735294 yr, outputs every 200 DT, end at 1e+06 yr
 DT			4.619989196455578
-Ninterm			2000
+Ninterm			200
 Ntot			1360000
 OutputDir		/mnt/home/tlu10/ceph/fargo_outputs/go26_pilot/P18/
 
