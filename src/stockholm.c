@@ -38,6 +38,9 @@ void StockholmBoundary_cpu(real dt) {
 #endif
 //<\USER_DEFINED>
 
+// Keep conditional (#ifdef) arguments away from the end of the next
+// section: c2cuda.py drops the last character of the kernel argument
+// list (a comma), which turns a final #endif into #endi.
 //<EXTERNAL>
   real* rho  = Density->field_cpu;
   real* rho0 = Density0->field_cpu;
@@ -56,6 +59,9 @@ void StockholmBoundary_cpu(real dt) {
 #ifdef ADIABATIC
   real* e    = Energy->field_cpu;
   real* e0   = Energy0->field_cpu;
+#endif
+#ifdef GO26
+  real* rhom = DensMed->field_cpu;
 #endif
   int pitch   = Pitch_cpu;
   int stride  = Stride_cpu;
@@ -77,9 +83,6 @@ void StockholmBoundary_cpu(real dt) {
   real alpha = ALPHA;
   real h0    = ASPECTRATIO;
   real flaringindex = FLARINGINDEX;
-#ifdef GO26
-  real* rhom = DensMed->field_cpu;
-#endif
 //<\EXTERNAL>
 
 //<INTERNAL>
