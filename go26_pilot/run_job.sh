@@ -18,7 +18,10 @@
 # Every start runs restart_prep.py, which picks the last complete snapshot
 # (FRESH / RESTART N / DONE) and trims the time series to it: at most one
 # output interval (2000 DT, ~1470 yr) of work is redone per interruption.
-# A lock file stops two jobs from running the same run at once.
+# A lock file stops two jobs from running the same run at once. Exception:
+# a job outside gpupreempt that finds the run held by a gpupreempt job
+# cancels that job, waits for it to stop, and takes the run over (so a
+# copy submitted to the gpu partition can replace a preemptible one).
 # Each start and stop is logged to <OutputDir>/go26_segments.log.
 #
 # Extra sbatch options for the resubmissions: put them in GO26_SBATCH_OPTS
@@ -66,8 +69,22 @@ elapsed() { echo "$(( $(date +%s) - T0 )) s"; }
 if [ -f "$LOCK" ]; then
     OTHER=$(cat "$LOCK")
     if [ "$OTHER" != "$SLURM_JOB_ID" ] && squeue -h -j "$OTHER" -t R,CG 2> /dev/null | grep -q .; then
-        seglog "NOT STARTED: job $OTHER is running $RUN"
-        exit 1
+        OTHERPART=$(squeue -h -j "$OTHER" -o %P 2> /dev/null | head -1)
+        if [ "$OTHERPART" = "gpupreempt" ] && [ "$SLURM_JOB_PARTITION" != "gpupreempt" ]; then
+            seglog "TAKEOVER: cancelling gpupreempt job $OTHER running $RUN"
+            scancel "$OTHER"
+            for _ in $(seq 60); do   # up to 5 min (KillWait is 60 s)
+                squeue -h -j "$OTHER" 2> /dev/null | grep -q . || break
+                sleep 5
+            done
+            if squeue -h -j "$OTHER" 2> /dev/null | grep -q .; then
+                seglog "NOT STARTED: job $OTHER still running after scancel"
+                exit 1
+            fi
+        else
+            seglog "NOT STARTED: job $OTHER is running $RUN"
+            exit 1
+        fi
     fi
 fi
 echo "$SLURM_JOB_ID" > "$LOCK"
